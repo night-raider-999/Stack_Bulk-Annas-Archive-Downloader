@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      (() => { const value = localStorage.getItem("stacks-theme") || "system"; const dark = matchMedia("(prefers-color-scheme: dark)").matches; document.documentElement.dataset.theme = value === "system" ? (dark ? "dark" : "light") : value; })();
+    </script>
+    <title>Sign in · Stacks</title>
+    <link rel="icon" type="image/svg+xml" href="./images/icon.svg" />
+    <link rel="stylesheet" href="./css/main.css" />
+  </head>
+  <body class="login-body">
+    <main class="login-shell">
+      <section class="login-panel" aria-labelledby="login-title">
+        <div class="brand login-brand"><div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><strong>Stacks</strong><span>Download manager</span></div></div>
+        <div class="login-copy"><span class="eyebrow">Local workspace</span><h1 id="login-title">Welcome back</h1><p>Sign in to manage your downloads.</p></div>
+        <div id="error" class="error" role="alert"></div>
+        <form id="loginForm">
+          <div class="field"><label for="username">Username</label><input type="text" id="username" name="username" required autofocus autocomplete="username" /></div>
+          <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" required autocomplete="current-password" /></div>
+          <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Sign in</button>
+        </form>
+        <p class="login-footnote">Runs privately on this computer.</p>
+      </section>
+    </main>
+    <script src="./script/login.js"></script>
+  </body>
+</html>

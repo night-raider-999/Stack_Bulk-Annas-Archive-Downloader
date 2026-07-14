@@ -1,0 +1,33 @@
+{
+  "flaresolverr": {
+    "repository": "https://github.com/FlareSolverr/FlareSolverr",
+    "release_api": "https://api.github.com/repos/FlareSolverr/FlareSolverr/releases/latest",
+    "asset_policy": "latest release asset whose name contains windows and x64 and ends in .zip",
+    "install_time_update_required": true,
+    "verified_snapshot": {
+      "version": "v3.5.0",
+      "asset": "flaresolverr_windows_x64.zip",
+      "sha256": "76a6c3e43af7de3827b2ea1badf2bb607f664caa445cef3f14d624b421f7e01e",
+      "published_at": "2026-05-26T14:33:59Z"
+    }
+  },
+  "aria2": {
+    "repository": "https://github.com/aria2/aria2",
+    "release_api": "https://api.github.com/repos/aria2/aria2/releases/latest",
+    "asset_policy": "latest release asset whose name contains win-64bit and ends in .zip",
+    "install_time_update_required": true,
+    "purpose": "on-demand, non-fast preservation-torrent fallback; never runs as a background service"
+  },
+  "tor": {
+    "release_feed": "https://aus1.torproject.org/torbrowser/update_3/release/downloads.json",
+    "asset_policy": "current stable tor-expert-bundle-windows-x86_64 tar.gz",
+    "signature_fingerprint": "EF6E286DDA85EA2A4BA7DE684E2C6E8793298290",
+    "install_time_update_required": true,
+    "purpose": "on-demand app-only SOCKS and onion route; no Windows service or system proxy"
+  },
+  "warp": {
+    "download": "https://downloads.cloudflareclient.com/v1/download/windows/ga",
+    "install_policy": "optional explicit user action; verify Cloudflare Authenticode signer",
+    "ownership_policy": "never alter or remove a pre-existing external installation"
+  }
+}

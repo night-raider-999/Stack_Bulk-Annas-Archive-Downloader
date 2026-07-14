@@ -1,0 +1,141 @@
+// ============================================================================
+// ICONS
+// ============================================================================
+
+@use 'variables' as *;
+@use 'mixins' as *;
+
+//mixin for icons that use svgs:
+@mixin icon-svg($name) {
+  background: currentColor;
+  mask: url("../images/#{$name}.svg") no-repeat center;
+  -webkit-mask: url("../images/#{$name}.svg") no-repeat center;
+  mask-size: contain;
+  -webkit-mask-size: contain;
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.125em;
+}
+
+[data-icon] {
+  &:before {
+    font-family: "remixicon" !important;
+    content: "";
+    display: inline-block;
+    margin: 0 0.1em;
+    font-weight: normal;
+  }
+
+  // UI Elements
+  &[data-icon="close-large"]:before { content: "\f4c7"; }
+  &[data-icon="close-large-line"]:before { content: "\f4c8"; }
+
+  &[data-icon="slow-down"]:before { content: "\f368"; }
+  &[data-icon="slow-down-line"]:before { content: "\f369"; }
+  &[data-icon="speed-up"]:before { content: "\f370"; }
+  &[data-icon="speed-up-line"]:before { content: "\f371"; }
+
+  &[data-icon="clipboard"]:before { content: "\eb90"; }
+  &[data-icon="clipboard-line"]:before { content: "\eb91"; }
+  &[data-icon="computer-line"]:before { content: "\ebca"; }
+  &[data-icon="eye-line"]:before { content: "\ecb5"; }
+  &[data-icon="eye-off-line"]:before { content: "\ecb7"; }
+  &[data-icon="file-upload-line"]:before { content: "\ed15"; }
+  &[data-icon="folder-open-line"]:before { content: "\ed70"; }
+  &[data-icon="file-search-line"]:before { content: "\ed05"; }
+  &[data-icon="global-line"]:before { content: "\edcf"; }
+  &[data-icon="moon-line"]:before { content: "\ef75"; }
+  &[data-icon="question-line"]:before { content: "\f045"; }
+  &[data-icon="restart-line"]:before { content: "\f080"; }
+  &[data-icon="sun-line"]:before { content: "\f1bf"; }
+
+  &[data-icon="close"]:before { content: "\eb98"; }
+  &[data-icon="close-line"]:before { content: "\eb99"; }
+  &[data-icon="check"]:before { content: "\eb7a"; }
+  &[data-icon="check-line"]:before { content: "\eb7b"; }
+
+  &[data-icon="import"]:before { content: "\f446"; }
+  &[data-icon="import-line"]:before { content: "\f447"; }
+  &[data-icon="book-2"]:before { content: "\ead2"; }
+  &[data-icon="book-2-line"]:before { content: "\ead3"; }
+
+  &[data-icon="file-download"]:before { content: "\ecd8"; }
+  &[data-icon="file-download-line"]:before { content: "\ecd9"; }
+  &[data-icon="settings-3"]:before { content: "\f0e5"; }
+  &[data-icon="settings-3-line"]:before { content: "\f0e6"; }
+  &[data-icon="terminal-box"]:before { content: "\f1f5"; }
+  &[data-icon="terminal-box-line"]:before { content: "\f1f6"; }
+
+  &[data-icon="external-link"]:before { content: "\ecae"; }
+  &[data-icon="external-link-line"]:before { content: "\ecaf"; }
+
+  &[data-icon="pause-circle"]:before { content: "\efd5"; }
+  &[data-icon="pause-circle-line"]:before { content: "\efd6"; }
+  &[data-icon="play-circle"]:before { content: "\f008"; }
+  &[data-icon="play-circle-line"]:before { content: "\f009"; }
+  &[data-icon="file-add"]:before { content: "\ecc8"; }
+  &[data-icon="file-add-line"]:before { content: "\ecc9"; }
+  &[data-icon="file-close"]:before { content: "\f3b6"; }
+  &[data-icon="file-close-line"]:before { content: "\f3b7"; }
+  &[data-icon="folder-add"]:before { content: "\ed59"; }
+  &[data-icon="folder-add-line"]:before { content: "\ed5a"; }
+  &[data-icon="folder"]:before { content: "\ed61"; }
+  &[data-icon="folder-line"]:before { content: "\ed6a"; }
+  &[data-icon="delete-bin"]:before { content: "\ec29"; }
+  &[data-icon="delete-bin-line"]:before { content: "\ec2a"; }
+
+  // Login
+  &[data-icon="key"]:before { content: "\ee70"; }
+  &[data-icon="key-line"]:before { content: "\ee71"; }
+  &[data-icon="user"]:before { content: "\f25f"; }
+  &[data-icon="user-line"]:before { content: "\f264"; }
+
+  // Toast Information Circles
+  &[data-icon="warning"]:before { content: "\eca0"; }
+  &[data-icon="warning-line"]:before { content: "\eca1"; }
+  &[data-icon="error"]:before { content: "\eb96"; }
+  &[data-icon="error-line"]:before { content: "\eb97"; }
+  &[data-icon="success"]:before { content: "\eb80"; }
+  &[data-icon="success-line"]:before { content: "\eb81"; }
+  &[data-icon="info"]:before { content: "\ee58"; }
+  &[data-icon="info-line"]:before { content: "\ee59"; }
+
+  // Brands
+  &[data-icon="github"]:before { content: "\edca"; }
+  &[data-icon="github-line"]:before { content: "\edcb"; }
+
+  $custom-icons: ("tampermonkey");
+
+  @each $icon in $custom-icons {
+    &[data-icon="#{$icon}"]:before {
+      @include icon-svg($icon);
+    }
+  }
+}
+
+.icon {
+  width: 0.8em;
+  margin-left: 0.2em;
+  margin-right: 0.2em;
+}
+
+// Status icons
+.success-icon {
+  @include state-color($green);
+}
+
+.error-icon {
+  @include state-color($red);
+}
+
+.item-status-icon,
+.item-method-icon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+// Empty state icon
+.empty-state-icon {
+  font-size: 3em;
+  margin-bottom: $spacing-sm;
+}

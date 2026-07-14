@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      (() => { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; const value = localStorage.getItem("stacks-theme") || "system"; const dark = matchMedia("(prefers-color-scheme: dark)").matches; document.documentElement.dataset.theme = value === "system" ? (dark ? "dark" : "light") : value; document.documentElement.dataset.themeChoice = value; })();
+    </script>
+    <title>Stacks</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css', v=TIMESTAMP) }}" />
+    <link rel="icon" type="image/svg+xml" href="./images/icon.svg" />
+  </head>
+  <body class="app-body">
+    <div class="app-shell">
+      <aside class="app-sidebar" aria-label="Application navigation">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div><strong>Stacks</strong><span>Download manager</span></div>
+        </div>
+
+        <nav class="primary-nav" aria-label="Primary">
+          <button class="tab-button active" data-tab="downloads" data-icon="file-download" aria-current="page"><span>Downloads</span></button>
+          <button class="tab-button" data-tab="settings" data-icon="settings-3"><span>Settings</span></button>
+          <button class="tab-button" data-tab="console" data-icon="terminal-box"><span>Console</span></button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+        <div class="sidebar-status">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="connection-state">Connecting</span>
+        </div>
+        <div class="sidebar-links">
+          <a class="browser-helper-link" href="./tamper/stacks_extension.user.js" target="_blank" rel="noreferrer" data-icon="global-line"><span>Browser helper</span></a>
+          <a href="https://github.com/zelestcarlyone/stacks" target="_blank" rel="noreferrer" data-icon="github"><span>GitHub</span></a>
+          <a href="/logout" id="signout-link" class="hidden" data-icon="external-link-line"><span>Sign out</span></a>
+        </div>
+        <a class="version" id="version" href="https://github.com/zelestcarlyone/stacks" target="_blank" rel="noreferrer">Version</a>
+      </aside>
+
+      <main class="workspace">
+        <header class="workspace-header">
+          <div class="workspace-title">
+            <h1 id="page-title">Downloads</h1>
+            <p id="page-subtitle">Add books and follow their progress.</p>
+          </div>
+          <div class="stats" aria-label="Download summary">
+            <div class="stat"><span id="stat-queue">0</span><small>Queued</small></div>
+            <div class="stat"><span id="stat-success">0</span><small>Finished</small></div>
+            <div class="stat stat-error"><span id="stat-failed">0</span><small>Failed</small></div>
+            <div class="stat hidden" id="stat-fast-card"><span id="stat-fast">0/0</span><small>Fast</small></div>
+          </div>
+        </header>
+
+        <div class="workspace-scroll">
+          <div id="downloads-tab" class="tab-content active">
+            <section class="destination-bar" aria-labelledby="download-location-heading">
+              <span class="destination-icon" data-icon="folder-open-line" aria-hidden="true"></span>
+              <div class="destination-copy"><span id="download-location-heading">Download location</span><input type="text" id="setting-output-folder" readonly aria-label="Current download location" /></div>
+              <div class="destination-actions"><button type="button" class="btn btn-secondary" data-icon="folder-open-line" onclick="openDownloadFolder()"><span>Open folder</span></button><button type="button" class="btn btn-secondary" onclick="browseDownloadLocation()"><span>Browse</span></button></div>
+            </section>
+
+            <section class="add-item surface" aria-labelledby="add-download-heading">
+              <div class="section-heading compact">
+                <div><h2 id="add-download-heading">Add a download</h2><p>Paste an Anna's Archive link or 32-character MD5.</p></div>
+              </div>
+              <div class="input-row">
+                <input type="text" id="manual-add" placeholder="MD5 or Anna's Archive URL" maxlength="256" autocomplete="off" />
+                <button id="add-download-btn" data-icon="file-add-line" class="btn btn-primary"><span>Add to queue</span></button>
+                <button id="bulk-open-btn" data-icon="file-upload-line" class="btn btn-secondary" onclick="toggleBulkPanel()"><span>Bulk</span></button>
+              </div>
+              <div id="bulk-panel" class="bulk-panel" hidden>
+                <div class="bulk-heading"><div><h3>Add many downloads</h3><p>Paste entries or import a plain-text file.</p></div><button class="btn btn-icon btn-secondary" data-icon="question-line" onclick="toggleBulkHelp()" title="How bulk add works" aria-label="How bulk add works"></button></div>
+                <div id="bulk-help" class="bulk-help" hidden>Put one Anna's Archive URL or 32-character MD5 on each line. Blank lines are ignored; repeated and already-downloaded items are safely skipped. Large files are processed in small batches so the app stays responsive.</div>
+                <textarea id="bulk-input" rows="7" placeholder="One MD5 or Anna's Archive URL per line" spellcheck="false"></textarea>
+                <div class="bulk-actions"><input id="bulk-file" type="file" accept=".txt,text/plain" hidden /><button class="btn btn-secondary" data-icon="file-upload-line" onclick="document.getElementById('bulk-file').click()"><span>Import .txt</span></button><span id="bulk-progress" role="status"></span><button id="bulk-submit-btn" class="btn btn-primary" data-icon="file-add-line" onclick="submitBulkText()"><span>Add all to queue</span></button></div>
+              </div>
+            </section>
+
+            <div class="download-sections">
+              <section class="list-section">
+                <div class="section-heading">
+                  <div><h2>Queue <span class="badge" id="queue-count">0</span></h2><p>Waiting and active downloads.</p></div>
+                  <div class="button-row list-toolbar" aria-label="Queue actions">
+                    <span class="selection-count" id="queue-selection-count" hidden>0 selected</span>
+                    <button class="btn btn-secondary select-mode-btn" id="queue-select-btn" onclick="toggleSelectionMode('queue')"><span>Select</span></button>
+                    <button class="btn btn-secondary select-all-btn" id="queue-select-all-btn" onclick="toggleSelectAll('queue')" hidden><span>Select all</span></button>
+                    <button class="btn btn-secondary bulk-remove-btn" id="queue-remove-selected-btn" data-icon="delete-bin-line" onclick="removeSelectedQueue()" title="Remove selected" aria-label="Remove selected queue items" hidden><span>Remove</span></button>
+                    <button class="btn btn-icon btn-secondary queue-toggle" data-icon="pause-circle-line" id="pause-btn" onclick="togglePause()" title="Pause downloads" aria-label="Pause or resume downloads"></button>
+                    <button class="btn btn-icon btn-ghost-danger clear-all-btn" data-icon="delete-bin-line" onclick="clearQueue()" title="Clear queue" aria-label="Clear queue"></button>
+                  </div>
+                </div>
+                <div id="queue-list" class="list"><div class="empty-state"><div class="empty-state-icon" data-icon="import"></div><strong>Nothing queued</strong><span>Add a download to get started.</span></div></div>
+              </section>
+
+              <section class="list-section">
+                <div class="section-heading">
+                  <div><h2>History <span class="badge" id="history-count">0</span></h2><p>Your most recent results.</p></div>
+                  <div class="button-row list-toolbar" aria-label="History actions">
+                    <span class="selection-count" id="history-selection-count" hidden>0 selected</span>
+                    <button class="btn btn-secondary select-mode-btn" id="history-select-btn" onclick="toggleSelectionMode('history')"><span>Select</span></button>
+                    <button class="btn btn-secondary select-all-btn" id="history-select-all-btn" onclick="toggleSelectAll('history')" hidden><span>Select all</span></button>
+                    <button class="btn btn-secondary bulk-remove-btn" id="history-remove-selected-btn" data-icon="delete-bin-line" onclick="removeSelectedHistory()" title="Remove selected" aria-label="Remove selected history items" hidden><span>Remove</span></button>
+                    <button class="btn btn-icon btn-ghost-danger clear-all-btn" data-icon="delete-bin-line" onclick="clearHistory()" title="Clear history" aria-label="Clear history"></button>
+                  </div>
+                </div>
+                <div id="history-list" class="list"><div class="empty-state"><div class="empty-state-icon" data-icon="book-2"></div><strong>No history yet</strong><span>Completed downloads will appear here.</span></div></div>
+              </section>
+            </div>
+          </div>
+
+          <div id="settings-tab" class="tab-content">
+            <div class="settings-layout">
+              <div class="settings-toolbar">
+                <nav class="settings-nav" aria-label="Settings sections">
+                  <button class="active" data-setting="account" data-icon="user-line">Account</button>
+                  <button data-setting="downloads" data-icon="file-download-line">Downloads</button>
+                  <button data-setting="services" data-icon="settings-3-line">Services</button>
+                  <button data-setting="proxy" data-icon="external-link-line">Proxy</button>
+                  <button data-setting="queue" data-icon="import-line">Queue</button>
+                  <button data-setting="logging" data-icon="terminal-box-line">Logging</button>
+                </nav>
+                <button id="save-settings-btn" class="btn btn-primary" data-icon="check-line" onclick="saveSettings()"><span>Save changes</span></button>
+              </div>
+
+              <section class="settings-panel">
+                <div class="settings-content" data-setting="account">
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Appearance</h3><p>Choose how Stacks looks on this computer.</p></div></div><div class="theme-picker" role="radiogroup" aria-label="Appearance"><button type="button" data-theme-choice="system" data-icon="computer-line" onclick="setThemeChoice('system')">System</button><button type="button" data-theme-choice="light" data-icon="sun-line" onclick="setThemeChoice('light')">Light</button><button type="button" data-theme-choice="dark" data-icon="moon-line" onclick="setThemeChoice('dark')">Dark</button></div></div>
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Sign-in protection</h3><p>Require credentials whenever Stacks opens.</p></div><label class="switch"><input type="checkbox" id="setting-authentication-enabled" /><span class="slider"></span><span class="sr-only">Require sign in</span></label></div>
+                    <div class="form-grid two-column"><div class="field"><label for="setting-username">Username</label><input type="text" id="setting-username" placeholder="admin" maxlength="64" autocomplete="username" /></div><div class="field"><label for="setting-new-password">New password</label><div class="secret-field"><input type="password" id="setting-new-password" placeholder="Leave blank to keep current" maxlength="256" autocomplete="new-password" /><button type="button" class="reveal-button" data-icon="eye-line" onclick="toggleSecret('setting-new-password', this)" title="Show password" aria-label="Show password"></button></div></div></div>
+                  </div>
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Downloader API key</h3><p>Limited key for adding items and listing folders.</p></div></div><div class="key-row"><input type="password" id="display-downloader-key" readonly value="Loading…" aria-label="Downloader API key" /><button class="btn btn-icon btn-secondary" data-icon="eye-line" onclick="toggleSecret('display-downloader-key', this)" title="Show downloader key" aria-label="Show downloader key"></button><button class="btn btn-icon btn-secondary" data-clipboard-action="copy" data-icon="clipboard-line" data-clipboard-target="#display-downloader-key" title="Copy downloader key" aria-label="Copy downloader key"></button><button class="btn btn-secondary" onclick="regenerateApiKey('downloader')">Generate new</button><button class="btn btn-ghost-danger" onclick="disableApiKey('downloader')">Disable</button></div></div>
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Admin API key</h3><p>Optional unrestricted key. Keep it private.</p></div></div><div class="key-row"><input type="password" id="display-api-key" readonly value="Loading…" aria-label="Admin API key" /><button class="btn btn-icon btn-secondary" data-icon="eye-line" onclick="toggleSecret('display-api-key', this)" title="Show admin key" aria-label="Show admin key"></button><button class="btn btn-icon btn-secondary" data-clipboard-action="copy" data-icon="clipboard-line" data-clipboard-target="#display-api-key" title="Copy admin key" aria-label="Copy admin key"></button><button class="btn btn-secondary" onclick="regenerateApiKey('admin')">Generate new</button><button class="btn btn-ghost-danger" onclick="disableApiKey('admin')">Disable</button></div></div>
+                </div>
+
+                <div class="settings-content" data-setting="downloads">
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Download behavior</h3><p>Control timing, retries, and temporary storage.</p></div></div><div class="form-grid three-column"><div class="field"><label for="setting-delay">Delay (seconds)</label><input type="number" id="setting-delay" min="0" max="300" value="2" /></div><div class="field"><label for="setting-retry-count">Retry attempts</label><input type="number" id="setting-retry-count" min="0" max="10" value="3" /></div><div class="field"><label for="setting-resume-attempts">Resume attempts</label><input type="number" id="setting-resume-attempts" min="0" max="10" value="3" /></div></div><div class="field"><label for="setting-incomplete-folder-path">Incomplete folder</label><input type="text" id="setting-incomplete-folder-path" placeholder="/download/incomplete" maxlength="128" /><small>Partial files are kept here until a download finishes.</small></div></div>
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Use my existing browser session</h3><p>Optional stronger access for a mirror that rejects Stacks' private browser profile.</p></div><label class="switch"><input type="checkbox" id="setting-browser-helper-first" /><span class="slider"></span><span class="sr-only">Prefer the existing Chrome session</span></label></div><p class="services-footnote">Off by default because the silent, isolated WebView2 route normally works without opening anything. Turn this on only when a protected mirror needs the trust already present in Chrome. A compatible Browser Helper resolves the real file or signed link; if it is unavailable, Stacks immediately returns to the silent route.</p><div id="browser-helper-status" class="test-result" role="status"></div></div>
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Subdirectories</h3><p>Optional destinations shown in the browser helper.</p></div></div><div id="setting-subdirectories"></div></div>
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>File naming</h3><p>Choose how finished files are named.</p></div></div><label class="check-row"><input type="checkbox" id="setting-prefer-title-naming" /><span><strong>Prefer book titles</strong><small>Use the page title instead of source metadata.</small></span></label><div class="field narrow"><label for="setting-include-hash">MD5 in filename</label><select id="setting-include-hash" class="app-select"><option value="none">Do not include</option><option value="prefix">Prefix — hash · filename</option><option value="suffix">Suffix — filename · hash</option></select></div></div>
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Fast download</h3><p>Use an Anna's Archive secret key when available.</p></div><label class="switch"><input type="checkbox" id="setting-fast-enabled" /><span class="slider"></span><span class="sr-only">Enable fast download</span></label></div><div class="inline-test"><div class="field grow"><label for="setting-fast-key">Secret key</label><div class="secret-field"><input type="password" id="setting-fast-key" placeholder="Anna's Archive secret key" autocomplete="off" /><button type="button" class="reveal-button" data-icon="eye-line" onclick="toggleSecret('setting-fast-key', this)" title="Show secret key" aria-label="Show secret key"></button></div></div><button class="btn btn-secondary" onclick="testFastKey()">Test key</button></div><div id="key-test-result" class="test-result"></div></div>
+                </div>
+
+                <div class="settings-content" data-setting="services">
+                  <div class="setting-section services-overview">
+                    <div class="setting-section-title"><div><h3>External services</h3><p>Keep download helpers current without changing software you installed yourself.</p></div><label class="switch"><input type="checkbox" id="setting-services-auto-update" checked /><span class="slider"></span><span class="sr-only">Automatically update managed services</span></label></div>
+                    <div class="services-toolbar"><span>Automatically check Stacks-managed services once a day.</span><button type="button" class="btn btn-secondary" id="services-update-all" data-icon="refresh-line" onclick="updateExternalService('all')"><span>Update all</span></button></div>
+                  </div>
+                  <div class="services-list" id="services-list" aria-live="polite">
+                    <article class="service-card" data-service="flaresolverr"><div class="service-copy"><div class="service-title"><strong>FlareSolverr</strong><a class="service-official-link" href="https://github.com/FlareSolverr/FlareSolverr" target="_blank" rel="noopener noreferrer">Official site</a><span class="status-pill">Checking…</span></div><small class="service-version"></small></div><button type="button" class="btn btn-secondary service-update" onclick="updateExternalService('flaresolverr')">Update</button></article>
+                    <article class="service-card" data-service="aria2"><div class="service-copy"><div class="service-title"><strong>aria2c</strong><a class="service-official-link" href="https://aria2.github.io/" target="_blank" rel="noopener noreferrer">Official site</a><span class="status-pill">Checking…</span></div><small class="service-version"></small></div><button type="button" class="btn btn-secondary service-update" onclick="updateExternalService('aria2')">Update</button></article>
+                    <article class="service-card" data-service="tor"><div class="service-copy"><div class="service-title"><strong>Tor</strong><a class="service-official-link" href="https://www.torproject.org/" target="_blank" rel="noopener noreferrer">Official site</a><span class="status-pill">Checking…</span></div><small class="service-version"></small></div><button type="button" class="btn btn-secondary service-update" onclick="updateExternalService('tor')">Update</button></article>
+                    <article class="service-card" data-service="webview2"><div class="service-copy"><div class="service-title"><strong>Microsoft WebView2</strong><a class="service-official-link" href="https://developer.microsoft.com/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Official site</a><span class="status-pill">Checking…</span></div><small class="service-version"></small></div><button type="button" class="btn btn-secondary service-update" disabled>System managed</button></article>
+                    <article class="service-card warp-card" data-service="warp"><div class="service-copy"><div class="service-title"><strong>Cloudflare WARP</strong><a class="service-official-link" href="https://one.one.one.one/" target="_blank" rel="noopener noreferrer">Official site</a><span class="status-pill">Checking…</span></div><small class="service-version"></small></div><div class="service-card-actions"><label class="switch warp-switch" title="WARP affects this device's entire network"><input type="checkbox" id="setting-warp-enabled" onchange="toggleWarp(this.checked)" disabled /><span class="slider"></span><span class="sr-only">Connect Cloudflare WARP</span></label><button type="button" class="btn btn-secondary service-update" id="warp-service-action" onclick="installOrUpdateWarp()">Install</button></div></article>
+                  </div>
+                  <p class="services-footnote">WARP is optional and remains off by default. Its first installation may request Windows permission and Cloudflare’s one-time acceptance.</p>
+                  <div class="setting-section compact-service-settings"><div class="setting-section-title"><div><h3>FlareSolverr behavior</h3><p>Use the managed helper when a mirror presents a browser challenge.</p></div><label class="switch"><input type="checkbox" id="setting-flaresolverr-enabled" /><span class="slider"></span><span class="sr-only">Enable FlareSolverr</span></label></div><div class="form-grid two-column"><div class="field"><label for="setting-flaresolverr-url">Local service URL</label><input type="text" id="setting-flaresolverr-url" value="http://127.0.0.1:8191" readonly /></div><div class="field"><label for="setting-flaresolverr-timeout">Challenge timeout</label><input type="number" id="setting-flaresolverr-timeout" min="10" max="600" value="60" /></div></div><div class="integration-actions"><div id="flaresolverr-test-result" class="test-result"></div><button class="btn btn-secondary" onclick="testFlaresolverr()">Test connection</button></div><span id="flaresolverr-service-status" hidden></span><span id="flaresolverr-service-version" hidden></span></div>
+                </div>
+
+                <div class="settings-content" data-setting="proxy">
+                  <div class="setting-section proxy-section"><div class="setting-section-title"><div><h3>HTTP proxy</h3><p>Route download requests through a proxy.</p></div><label class="switch"><input type="checkbox" id="setting-proxy-enabled" /><span class="slider"></span><span class="sr-only">Enable HTTP proxy</span></label></div><div class="field"><label for="setting-proxy-url">Proxy URL</label><input type="text" id="setting-proxy-url" placeholder="http://proxy.example.com:8080" /></div><div class="form-grid two-column"><div class="field"><label for="setting-proxy-username">Username <span>optional</span></label><input type="text" id="setting-proxy-username" placeholder="Proxy username" maxlength="128" autocomplete="off" /></div><div class="field"><label for="setting-proxy-password">Password <span>optional</span></label><div class="secret-field"><input type="password" id="setting-proxy-password" placeholder="Proxy password" maxlength="128" autocomplete="off" /><button type="button" class="reveal-button" data-icon="eye-line" onclick="toggleSecret('setting-proxy-password', this)" title="Show proxy password" aria-label="Show proxy password"></button></div></div></div><div class="integration-actions"><div id="proxy-test-result" class="test-result"></div><button class="btn btn-secondary" onclick="testProxy()">Test connection</button></div></div>
+                </div>
+
+                <div class="settings-content" data-setting="queue">
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>History retention</h3><p>Set how many completed items Stacks remembers.</p></div></div><div class="field narrow"><label for="setting-max-history">Maximum items</label><input type="number" id="setting-max-history" min="0" max="100000" value="100" /><small>Use 0 to keep everything.</small></div></div>
+                </div>
+
+                <div class="settings-content" data-setting="logging">
+                  <div class="setting-section"><div class="setting-section-title"><div><h3>Log detail</h3><p>Controls the amount of diagnostic information kept locally.</p></div></div><div class="field narrow"><label for="setting-log-level">Level</label><select id="setting-log-level" class="app-select"><option value="DEBUG">Debug</option><option value="INFO">Info</option><option value="WARN">Warning</option><option value="ERROR">Error</option></select></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div id="console-tab" class="tab-content">
+            <section class="console-panel">
+              <div class="section-heading"><div><h2>Application log</h2><p>Live diagnostic messages from this computer.</p></div><button class="btn btn-secondary" data-icon="clipboard-line" onclick="copyConsole()"><span>Copy log</span></button></div>
+              <div id="console" aria-live="polite"><div class="console-empty">Waiting for log output…</div></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <template id="queue-item-template"><div class="list-item queue-item"><label class="row-select-slot"><input type="checkbox" class="row-select" /><span class="sr-only">Select queue item</span></label><div class="item-info"><div class="item-title"><span class="item-title-text"></span><span class="item-filetype"></span><span class="item-subfolder"></span><span class="item-status"></span></div><div class="item-md5"></div><div class="item-time"></div><div class="queue-progress" hidden><div class="queue-progress-track"><div class="queue-progress-bar"></div></div><div class="queue-progress-meta"><span class="queue-progress-size"></span><span class="queue-progress-percent"></span><span class="queue-progress-speed"></span></div></div></div><div class="item-actions"><button class="btn btn-icon btn-secondary pause-item-btn" data-icon="pause-circle-line" title="Pause and return to queue" aria-label="Pause and return to queue" hidden></button><button class="btn btn-icon btn-danger btn-ghost-danger remove-queue-btn" data-icon="file-close-line" title="Remove from queue" aria-label="Remove from queue"></button></div></div></template>
+    <template id="queue-empty-template"><div class="empty-state"><div class="empty-state-icon" data-icon="import"></div><strong>Nothing queued</strong><span>Add a download to get started.</span></div></template>
+    <template id="history-empty-template"><div class="empty-state"><div class="empty-state-icon" data-icon="book-2"></div><strong>No history yet</strong><span>Completed downloads will appear here.</span></div></template>
+    <template id="history-item-template"><div class="list-item history-item"><label class="row-select-slot"><input type="checkbox" class="row-select" /><span class="sr-only">Select history item</span></label><div class="item-info"><div class="item-title"><span class="item-status-icon"></span><span class="item-method-icon"></span><button type="button" class="item-title-button"><span class="item-title-text"></span></button><span class="item-subfolder"></span><span class="checksum-state" hidden></span></div><a class="item-link" href="" target="_blank" rel="noreferrer"><span class="item-md5"></span><span data-icon="external-link"></span></a><div class="item-time"></div><div class="item-error"></div></div><div class="item-actions"><button class="btn btn-secondary exact-match-btn" hidden>Find exact MD5</button><button class="btn btn-icon btn-secondary open-file-btn" data-icon="external-link-line" title="Open downloaded file" aria-label="Open downloaded file"></button><button class="btn btn-icon btn-secondary reveal-file-btn" data-icon="file-search-line" title="Show in folder" aria-label="Show in folder"></button><button class="btn btn-icon btn-secondary retry-btn" data-icon="play-circle-line" title="Retry download" aria-label="Retry download"></button><button class="btn btn-icon btn-ghost-danger delete-history-btn" data-icon="delete-bin-line" title="Delete history item" aria-label="Delete history item"></button></div></div></template>
+    <template id="toast-template"><div class="toast" role="status"><div class="toast-icon"></div><div class="toast-content"><div class="toast-title"></div><div class="toast-message"></div></div><button class="toast-close" data-icon="close-large" aria-label="Dismiss notification"></button><div class="toast-progress"></div></div></template>
+    <template id="log-line-template"><div class="log-line"><span class="log-date"></span><span class="log-class"></span><span class="log-logger"></span><span class="log-message"></span></div></template>
+    <template id="tag-input-template"><div class="tag-input-wrapper"><div class="tag-list"></div><div class="tag-input-row"><input type="text" class="tag-input-field" placeholder="" /><button type="button" class="tag-add-btn btn btn-icon btn-secondary" data-icon="folder-add-line" aria-label="Add subdirectory"></button></div></div><div class="tag-count"></div></template>
+    <template id="tag-item-template"><div class="tag-item"><span class="tag-text" data-icon="folder"></span><button type="button" class="tag-remove" data-icon="close-line" aria-label="Remove subdirectory"></button></div></template>
+    <div id="history-delete-dialog" class="dialog-backdrop" hidden>
+      <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-copy">
+        <div class="dialog-icon" data-icon="delete-bin-line" aria-hidden="true"></div>
+        <div><h2 id="delete-dialog-title">Remove from history?</h2><p id="delete-dialog-copy">This removes the selected item from the Stacks list.</p></div>
+        <label class="delete-file-choice"><input type="checkbox" id="delete-file-checkbox" /><span><strong>Also delete the downloaded file</strong><small>The file will be moved to the Windows Recycle Bin.</small></span></label>
+        <div class="dialog-actions"><button type="button" class="btn btn-secondary" id="delete-dialog-cancel">Cancel</button><button type="button" class="btn btn-danger" id="delete-dialog-confirm" data-icon="delete-bin-line">Remove</button></div>
+      </section>
+    </div>
+    <div id="toast-container" class="toast-container"></div>
+    <script src="{{ url_for('static', filename='script/clipboard.min.js', v=TIMESTAMP) }}"></script>
+    <script src="{{ url_for('static', filename='script/toasts.js', v=TIMESTAMP) }}"></script>
+    <script src="{{ url_for('static', filename='script/tag-input.js', v=TIMESTAMP) }}"></script>
+    <script src="{{ url_for('static', filename='script/app.js', v=TIMESTAMP) }}"></script>
+  </body>
+</html>
